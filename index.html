@@ -1,0 +1,1402 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>SafeGuard K3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Warna mengikuti konvensi tanda keselamatan K3 (ISO 3864 / SNI):
+     hijau = kondisi aman, kuning = waspada, merah = bahaya/larangan/alat pemadam, biru = wajib/informasi */
+  :root{
+    --bg:#0b0f14; --surface:#131a22; --surface2:#1a232e; --line:#26323f;
+    --txt:#eaf0f6; --dim:#93a1b0;
+    --safe:#22c55e; --warn:#ffc400; --danger:#ff3b30; --info:#2f8cff;
+    --safe-t:#4ade80; --warn-t:#ffd43b; --danger-t:#ff7a70; --info-t:#6cb0ff;
+    --on-accent:#08130b; --on-warn:#1a1400;
+    --accent:var(--dim);
+    --f-head:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+    --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --shadow:0 8px 28px rgba(0,0,0,.35);
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#eef1f4; --surface:#ffffff; --surface2:#f3f6f9; --line:#d5dde5;
+      --txt:#101923; --dim:#566678;
+      --safe:#16a34a; --warn:#f5b400; --danger:#d92d20; --info:#1d6fe0;
+      --safe-t:#15803d; --warn-t:#8a5a00; --danger-t:#c0261a; --info-t:#1559b8;
+      --on-accent:#ffffff; --shadow:0 8px 24px rgba(20,40,60,.12);
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#eef1f4; --surface:#ffffff; --surface2:#f3f6f9; --line:#d5dde5;
+    --txt:#101923; --dim:#566678;
+    --safe:#16a34a; --warn:#f5b400; --danger:#d92d20; --info:#1d6fe0;
+    --safe-t:#15803d; --warn-t:#8a5a00; --danger-t:#c0261a; --info-t:#1559b8;
+    --on-accent:#ffffff; --shadow:0 8px 24px rgba(20,40,60,.12);
+  }
+  body[data-state="NORMAL"]{--accent:var(--safe);--accent-t:var(--safe-t)}
+  body[data-state="WASPADA"]{--accent:var(--warn);--accent-t:var(--warn-t);--on-accent:var(--on-warn)}
+  body[data-state="BAHAYA"]{--accent:var(--danger);--accent-t:var(--danger-t);--on-accent:#fff}
+  body[data-state="OFF"]{--accent:var(--dim);--accent-t:var(--dim);--on-accent:var(--bg)}
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--f-body);font-size:16px;line-height:1.45}
+  body{min-height:100vh;transition:background .4s}
+  body[data-state="BAHAYA"]{background:color-mix(in srgb,var(--danger) 9%,var(--bg))}
+  button{font:inherit;color:inherit}
+  [hidden]{display:none!important}
+  .i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  h1,h2,h3{font-family:var(--f-head);margin:0;letter-spacing:.4px;text-transform:uppercase}
+  :focus-visible{outline:3px solid var(--info);outline-offset:2px;border-radius:8px}
+
+  .shell{max-width:560px;margin:0 auto;padding:0 14px calc(150px + env(safe-area-inset-bottom))}
+
+  /* ---------- Top bar ---------- */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 0 10px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{width:40px;height:40px;border-radius:12px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:24px;transition:background .3s}
+  .brand h1{font-size:26px;line-height:1;font-weight:800}
+  .brand p{margin:2px 0 0;font-size:11.5px;color:var(--dim);letter-spacing:.3px}
+  .top-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;font-size:19px}
+  .ib.active{border-color:var(--safe);color:var(--safe-t)}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;font-weight:600;white-space:nowrap}
+  .dot{width:9px;height:9px;border-radius:50%;background:#6b7785}
+  .dot.on{background:var(--safe);box-shadow:0 0 8px var(--safe)}
+  .dot.mid{background:var(--warn)}
+  .hazard{height:9px;border-radius:5px;margin-bottom:14px;opacity:.55;background:repeating-linear-gradient(-45deg,var(--warn) 0 12px,#111 12px 24px);background-size:34px 34px}
+  body[data-state="BAHAYA"] .hazard{opacity:1;background:repeating-linear-gradient(-45deg,var(--danger) 0 12px,#111 12px 24px);background-size:34px 34px;animation:slide 1s linear infinite}
+  @keyframes slide{to{background-position:34px 0}}
+
+  /* ---------- Kartu & umum ---------- */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+  .card h2{font-size:19px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .card h2 .i{color:var(--accent-t)}
+  .eyebrow{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);font-weight:600}
+  .tab{display:none}
+  body[data-tab="home"] #tab-home,body[data-tab="control"] #tab-control,
+  body[data-tab="assist"] #tab-assist,body[data-tab="report"] #tab-report{display:block;animation:fade .25s}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}}
+
+  /* ---------- Hero status ---------- */
+  .hero{position:relative;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,var(--surface)) 0%,var(--surface) 65%);border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+  .hero-main{display:flex;gap:16px;align-items:center}
+  .sign{flex:none;width:92px;height:92px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);border-radius:20px;font-size:48px;transition:.3s}
+  body[data-state="WASPADA"] .sign{clip-path:polygon(50% 3%,99% 93%,1% 93%);border-radius:0;padding-top:20px}
+  body[data-state="BAHAYA"] .sign{border-radius:50%;animation:beat 1s infinite}
+  body[data-state="OFF"] .sign{background:transparent;border:3px dashed var(--dim);color:var(--dim)}
+  @keyframes beat{50%{transform:scale(1.07);box-shadow:0 0 0 12px color-mix(in srgb,var(--danger) 25%,transparent)}}
+  #status{font-family:var(--f-head);font-weight:800;font-size:clamp(40px,12vw,58px);line-height:1;letter-spacing:1px;color:var(--accent-t);text-transform:uppercase}
+  #reason{font-size:14.5px;color:var(--dim);margin-top:4px}
+  .hero-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .alerts{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+  .alerts li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--danger) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--danger) 55%,transparent);font-weight:600;font-size:14.5px}
+  .alerts li.w{background:color-mix(in srgb,var(--warn) 18%,var(--surface));border-color:color-mix(in srgb,var(--warn) 60%,transparent)}
+  .alerts li .i{font-size:20px;margin-top:1px}
+  .next{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--surface2);border-left:5px solid var(--accent);font-size:14.5px}
+  .next b{display:block;font-family:var(--f-head);text-transform:uppercase;letter-spacing:.8px;font-size:13px;color:var(--accent-t);margin-bottom:2px}
+
+  /* ---------- Papan hari tanpa insiden ---------- */
+  .board{display:flex;gap:14px;align-items:center;background:#0d1a12;border:2px solid #1f6b3a;color:#e8fff0}
+  :root[data-theme="light"] .board{background:#0d1a12}
+  .board .big{font-family:var(--f-head);font-weight:800;font-size:64px;line-height:.9;color:#4ade80;min-width:86px;text-align:center}
+  .board .t1{font-family:var(--f-head);font-weight:700;font-size:21px;letter-spacing:1.2px;text-transform:uppercase}
+  .board .t2{font-size:12.5px;color:#a7d9b8;margin-top:2px}
+  .board .stripe{width:8px;align-self:stretch;border-radius:4px;background:repeating-linear-gradient(-45deg,#ffc400 0 8px,#111 8px 16px)}
+
+  /* ---------- Denah ---------- */
+  #map{width:100%;height:auto;display:block;border-radius:14px;background:var(--surface2);color:var(--txt)}
+  .m-wall{fill:none;stroke:var(--dim);stroke-width:5;stroke-linejoin:round}
+  .m-gap{fill:var(--surface2)}
+  .m-machine{fill:var(--surface);stroke:var(--dim);stroke-width:2.5}
+  .m-t{font:700 9px var(--f-body);fill:var(--dim);letter-spacing:.4px;text-transform:uppercase;pointer-events:none}
+  .node{cursor:pointer;outline:none}
+  .node .halo{fill:transparent;stroke:transparent;stroke-width:2}
+  .node.sel .halo{stroke:var(--info);stroke-dasharray:4 3}
+  .node:focus-visible .halo{stroke:var(--info)}
+  .m-sens{fill:var(--surface);stroke:var(--dim);stroke-width:2.2}
+  .m-ico{fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .m-beam{stroke:var(--safe);stroke-width:3;stroke-dasharray:7 5;animation:dash 1s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-12}}
+  #mBlock{opacity:0}
+  #mLaser.bad .m-beam{stroke:var(--danger);animation:blink .5s steps(2) infinite}
+  #mLaser.bad #mBlock{opacity:1}
+  @keyframes blink{50%{opacity:.25}}
+  #mMotor{transform-origin:180px 98px}
+  #mMachine.run #mMotor{animation:spin 1.1s linear infinite}
+  #mMachine.run .m-machine{stroke:var(--safe)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #mVib{opacity:0;stroke:var(--danger);fill:none;stroke-width:3;stroke-linecap:round}
+  #mVib.bad{opacity:1;animation:shake .12s linear infinite}
+  @keyframes shake{50%{transform:translateX(2px)}}
+  #mFlame.bad .m-sens{stroke:var(--danger);fill:color-mix(in srgb,var(--danger) 25%,var(--surface))}
+  #mFlame.bad .m-ico{stroke:var(--danger)}
+  #mFlame .ripple{fill:none;stroke:var(--danger);stroke-width:2;opacity:0}
+  #mFlame.bad .ripple{animation:ripple 1.1s ease-out infinite}
+  @keyframes ripple{0%{r:12;opacity:.9}100%{r:34;opacity:0}}
+  #mPump.on .m-sens{stroke:var(--info);fill:color-mix(in srgb,var(--info) 22%,var(--surface))}
+  #mPump.on .m-ico{stroke:var(--info)}
+  #mPipe{stroke:var(--line);stroke-width:4;stroke-linecap:round;fill:none}
+  #mPump.on #mPipe{stroke:var(--info);stroke-dasharray:6 6;animation:dash .5s linear infinite}
+  #mPir .zone{fill:var(--warn);opacity:.08}
+  #mPir.on .zone{opacity:.35;animation:blink 1s infinite}
+  #mPir.on .m-sens{stroke:var(--warn)} #mPir.on .m-ico{stroke:var(--warn)}
+  .leaf{stroke:var(--dim);stroke-width:4;stroke-linecap:round;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+  #mDoor .leaf{transform-origin:140px 230px}
+  #mDoor.open .leaf{transform:rotate(-80deg);stroke:var(--warn)}
+  #mEmg .leaf{transform-origin:20px 90px}
+  #mEmg.open .leaf{transform:rotate(-80deg);stroke:var(--warn)}
+  .exit-sign{fill:var(--safe)} .exit-t{font:800 8px var(--f-body);fill:#fff;letter-spacing:.5px;pointer-events:none}
+  #mEmg.open .exit-sign{animation:blink .8s steps(2) infinite}
+  #mapInfo{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface2);font-size:14px;min-height:44px}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--dim)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* ---------- Tile sensor ---------- */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);border-left:5px solid var(--line);cursor:pointer;transition:.2s;min-height:64px}
+  .tile .i{font-size:26px;color:var(--dim)}
+  .tile .n{font-size:12.5px;color:var(--dim);font-weight:600}
+  .tile .v{font-family:var(--f-head);font-weight:700;font-size:19px;letter-spacing:.5px;text-transform:uppercase}
+  .tile.ok{border-left-color:var(--safe)} .tile.ok .v{color:var(--safe-t)}
+  .tile.bad{border-left-color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,var(--surface2))} .tile.bad .v,.tile.bad .i{color:var(--danger-t)}
+  .tile.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--surface2))} .tile.warn .v,.tile.warn .i{color:var(--warn-t)}
+  .tile.info{border-left-color:var(--info);background:color-mix(in srgb,var(--info) 14%,var(--surface2))} .tile.info .v,.tile.info .i{color:var(--info-t)}
+  .tile.na .v{color:var(--dim)}
+  .tile.bad .i{animation:beat2 1s infinite}
+  @keyframes beat2{50%{transform:scale(1.18)}}
+
+  /* ---------- Kendali ---------- */
+  .mach{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+  .mach .gear{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--line);font-size:34px;color:var(--dim)}
+  .mach.run .gear{border-color:var(--safe);color:var(--safe-t)} .mach.run .gear .i{animation:spin 1.1s linear infinite}
+  .mach.lock .gear{border-color:var(--danger);color:var(--danger-t)}
+  #machTitle{font-family:var(--f-head);font-size:28px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+  #machSub{font-size:13.5px;color:var(--dim)}
+  .checklist{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+  .checklist li{display:flex;gap:10px;align-items:center;font-size:14.5px;padding:8px 10px;border-radius:10px;background:var(--surface2)}
+  .checklist .i{font-size:20px}
+  .checklist .ok .i{color:var(--safe-t)} .checklist .no{background:color-mix(in srgb,var(--danger) 14%,var(--surface2));font-weight:600} .checklist .no .i{color:var(--danger-t)}
+
+  .slide{position:relative;height:64px;border-radius:32px;background:var(--surface2);border:2px solid var(--line);overflow:hidden;touch-action:none;user-select:none}
+  .slide .fill{position:absolute;inset:0 auto 0 0;width:0;background:color-mix(in srgb,var(--safe) 55%,transparent)}
+  .slide .lbl{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-head);font-weight:700;font-size:17px;letter-spacing:.6px;text-transform:uppercase;color:var(--dim);padding-left:56px;pointer-events:none;transition:opacity .15s;white-space:nowrap}
+  .slide .knob{position:absolute;left:4px;top:4px;width:52px;height:52px;border-radius:50%;background:var(--safe);color:var(--on-accent);border:none;display:grid;place-items:center;font-size:26px;cursor:grab;touch-action:none;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+  .slide.drag .knob{transition:none;cursor:grabbing}
+  .slide.lock{opacity:.55;border-style:dashed}
+  .slide.lock .knob{background:var(--dim);cursor:not-allowed}
+  .bigbtn{width:100%;min-height:64px;border-radius:18px;border:none;font-family:var(--f-head);font-weight:800;font-size:22px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+  .bigbtn.stopm{background:var(--surface2);color:var(--danger-t);border:2px solid var(--danger)}
+  .bigbtn:active{transform:scale(.98)}
+  .resetbox{display:flex;gap:16px;align-items:center;margin-top:16px}
+  .hold{position:relative;flex:none;width:92px;height:92px;border-radius:50%;border:none;background:var(--surface2);cursor:pointer;display:grid;place-items:center;touch-action:none;user-select:none}
+  .hold svg.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .hold .bg{fill:none;stroke:var(--line);stroke-width:6}
+  .hold .pg{fill:none;stroke:var(--safe);stroke-width:6;stroke-linecap:round;stroke-dasharray:263.9;stroke-dashoffset:263.9}
+  .hold .c{position:relative;display:grid;place-items:center;font-family:var(--f-head);font-weight:700;font-size:15px;letter-spacing:.6px;text-transform:uppercase;line-height:1.05;text-align:center}
+  .hold .c .i{font-size:26px;display:block;margin:0 auto 2px}
+  .hold.off{opacity:.5}
+  .hold.shake{animation:shk .35s}
+  @keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #resetTxt{font-size:14px;color:var(--dim)}
+  .statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+  .statgrid div{background:var(--surface2);border-radius:12px;padding:10px 4px}
+  .statgrid small{display:block;font-size:11px;color:var(--dim);font-weight:600}
+  .statgrid b{font-family:var(--f-head);font-size:21px}
+
+  /* ---------- Asisten ---------- */
+  .voice{display:flex;gap:14px;align-items:center}
+  .mic{flex:none;width:84px;height:84px;border-radius:50%;border:none;background:var(--info);color:#fff;display:grid;place-items:center;font-size:36px;cursor:pointer;transition:.2s}
+  .mic.live{background:var(--danger);animation:beat 1s infinite}
+  #heard{flex:1;font-size:15.5px;min-height:56px;line-height:1.35}
+  #heard small{display:block;color:var(--dim);font-size:12.5px;margin-top:4px}
+  .wave{display:none;gap:3px;align-items:center;height:18px;margin-top:6px}
+  .voice.listening .wave{display:flex}
+  .wave i{width:4px;border-radius:2px;background:var(--danger);animation:eq .8s ease-in-out infinite}
+  .wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}
+  @keyframes eq{0%,100%{height:4px}50%{height:18px}}
+  .qc{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .qc button{padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);font-weight:600;font-size:14px;cursor:pointer}
+  .qc button:active{background:var(--info);color:#fff}
+  #confirm{display:none;margin-top:14px;padding:14px;border-radius:14px;border:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 16%,var(--surface))}
+  #confirm.show{display:block}
+  #confirm .q{font-weight:700;margin-bottom:10px}
+  #cmdForm{display:flex;gap:8px;margin-top:14px}
+  #cmdForm input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--txt);font-size:15.5px}
+  .hint{font-size:12.5px;color:var(--dim);margin-top:10px;line-height:1.5}
+
+  /* ---------- Laporan ---------- */
+  .sumrow{display:flex;gap:8px;flex-wrap:wrap}
+  select{padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--txt);font-size:15px}
+  #sumOut{margin-top:12px;font-size:15px;line-height:1.55;white-space:pre-wrap}
+  #sumOut .tag{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim);margin-bottom:6px}
+  .chart{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:14px;padding-bottom:2px;border-bottom:2px solid var(--line)}
+  .chart button{flex:1;min-width:0;border:none;padding:0;background:var(--surface2);border-radius:4px 4px 0 0;cursor:pointer;position:relative;height:100%;display:flex;align-items:flex-end}
+  .chart button i{display:block;width:100%;background:var(--danger);border-radius:4px 4px 0 0;min-height:0}
+  .chart button.zero i{background:var(--safe);height:3px!important}
+  .chart button.sel{outline:2px solid var(--info)}
+  #chartInfo{font-size:13px;color:var(--dim);margin-top:8px;min-height:20px}
+  .cause{display:grid;grid-template-columns:1fr 36px;gap:4px 10px;align-items:center;margin-top:8px;font-size:14px}
+  .cause .bar{grid-column:1/3;height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}
+  .cause .bar i{display:block;height:100%;background:var(--danger)}
+  .cause b{text-align:right;font-family:var(--f-head);font-size:18px}
+  #log{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;font-size:13.5px}
+  #log li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  #log li:first-child{border-top:none}
+  #log time{color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
+  #log li.bad{color:var(--danger-t)} #log li.warn{color:var(--warn-t)} #log li.ok{color:var(--safe-t)}
+  details{border:1px solid var(--line);border-radius:12px;background:var(--surface2);margin-top:8px}
+  summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";margin-left:auto;font-size:20px;color:var(--dim)}
+  details[open] summary::after{content:"–"}
+  details ol{margin:0;padding:0 16px 14px 36px;font-size:14.5px;line-height:1.6}
+  .sos{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--danger) 14%,var(--surface2));font-weight:600;font-size:14.5px;margin-bottom:6px}
+
+  /* ---------- FAB E-STOP & tab bar ---------- */
+  .fab{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:30;width:78px;height:78px;border-radius:50%;border:5px solid #ffc400;background:var(--danger);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(217,45,32,.55),inset 0 -6px 0 rgba(0,0,0,.22);font-family:var(--f-head);font-weight:800;font-size:15px;letter-spacing:.8px;line-height:1;text-align:center;text-transform:uppercase}
+  .fab:active{transform:scale(.92)}
+  .fab small{display:block;font-size:11px;font-weight:700;letter-spacing:.5px;margin-top:1px}
+  body[data-state="BAHAYA"] .fab{animation:beat 1.2s infinite}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;border:none;background:transparent;border-radius:12px;color:var(--dim);font-size:12px;font-weight:600;cursor:pointer;min-height:52px}
+  .tabbar .i{font-size:24px}
+  .tabbar button[aria-selected="true"]{color:var(--accent-t);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+  .tabbar .badge{position:relative}
+  body[data-state="BAHAYA"] #tbHome .i,body[data-state="BAHAYA"] #tbHome{color:var(--danger-t)}
+
+  @media (min-width:980px){
+    .shell{max-width:1180px;padding-bottom:40px}
+    main{display:grid;grid-template-columns:1.1fr .9fr;gap:0 18px;align-items:start}
+    .tab{display:block!important;animation:none!important}
+    #tab-home{grid-column:1;grid-row:1 / span 3}
+    #tab-control{grid-column:2;grid-row:1}
+    #tab-assist{grid-column:2;grid-row:2}
+    #tab-report{grid-column:1 / span 2;grid-row:4}
+    .tabbar{display:none}
+    .fab{bottom:24px;right:24px}
+    #tab-report{display:grid!important;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start}
+  }
+
+  /* ---------- Toast & dialog ---------- */
+  #toast{position:fixed;left:50%;bottom:calc(168px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:var(--txt);color:var(--bg);padding:11px 18px;border-radius:14px;font-weight:600;font-size:14.5px;transition:.25s;z-index:60;max-width:88vw;text-align:center;pointer-events:none}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  dialog{background:var(--surface);color:var(--txt);border:1px solid var(--line);border-radius:20px;width:min(92vw,460px);padding:20px;max-height:90vh;overflow:auto}
+  dialog::backdrop{background:rgba(0,0,0,.65)}
+  dialog h2{font-size:22px;margin-bottom:4px}
+  dialog h3{font-size:16px;margin:18px 0 2px;color:var(--info-t)}
+  dialog p{font-size:13px;color:var(--dim);margin:0 0 10px;line-height:1.5}
+  dialog label{display:block;font-size:12.5px;color:var(--dim);margin:12px 0 4px;font-weight:600}
+  dialog input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--txt);font-size:15.5px}
+  .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .btn{flex:1;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn.primary{background:var(--info);border-color:var(--info);color:#fff}
+  .btn.ok{background:var(--safe);border-color:var(--safe);color:var(--on-accent)}
+  footer{font-size:12px;color:var(--dim);text-align:center;padding:10px 6px;line-height:1.5}
+
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body data-state="OFF" data-tab="home">
+
+<!-- ====== Sprite ikon ====== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18v.01"/></symbol>
+  <symbol id="i-danger" viewBox="0 0 24 24"><path d="M12 6v8M12 18v.01"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M2 8c5-5 15-5 20 0M5 12c4-3.5 10-3.5 14 0M9 16c2-1.5 4-1.5 6 0M12 20v.01M3 3l18 18"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
+  <symbol id="i-vib" viewBox="0 0 24 24"><path d="M3 12h3l3-7 4 14 3-7h5"/></symbol>
+  <symbol id="i-laser" viewBox="0 0 24 24"><path d="M3 7v10M21 7v10M3 12h18" stroke-dasharray="3 2.5"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M6 21V4h12v17M3 21h18M14.5 12v.01"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 21H5V3h5M15 16l5-4-5-4M20 12H9"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M9 12h6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="6.5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9l4 6M21 9l-4 6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</defs></svg>
+
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <span class="logo"><svg class="i"><use href="#i-shield"/></svg></span>
+      <div><h1>SafeGuard</h1><p>Sistem Keselamatan Mesin · K3</p></div>
+    </div>
+    <div class="top-actions">
+      <span class="chip" id="connChip"><i class="dot" id="dotBroker"></i><span id="conn">Belum diatur</span></span>
+      <button class="ib" id="btnTheme" title="Ganti tema" aria-label="Ganti tema"><svg class="i"><use id="themeUse" href="#i-moon"/></svg></button>
+      <button class="ib" id="btnNotif" title="Notifikasi" aria-label="Notifikasi"><svg class="i"><use href="#i-bell"/></svg></button>
+      <button class="ib" id="btnMute" title="Suara alarm" aria-label="Suara alarm"><svg class="i"><use id="muteUse" href="#i-vol"/></svg></button>
+      <button class="ib" id="btnCfg" title="Pengaturan" aria-label="Pengaturan"><svg class="i"><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+  <div class="hazard" aria-hidden="true"></div>
+
+  <main>
+    <!-- ================= BERANDA ================= -->
+    <section class="tab" id="tab-home" aria-label="Beranda">
+      <div class="card hero" id="hero">
+        <div class="hero-main">
+          <div class="sign" id="sign" aria-hidden="true"><svg class="i"><use id="signUse" href="#i-off"/></svg></div>
+          <div role="status" aria-live="polite">
+            <div class="eyebrow">Status sistem</div>
+            <div id="status">--</div>
+            <div id="reason">Menunggu data perangkat…</div>
+          </div>
+        </div>
+        <div class="hero-chips">
+          <span class="chip" id="chipMotor">Mesin —</span>
+          <span class="chip" id="chipDev">Perangkat —</span>
+        </div>
+        <ul class="alerts" id="alertList"></ul>
+        <div class="next"><b>Langkah berikutnya</b><span id="nextTxt">Menunggu data perangkat.</span></div>
+      </div>
+
+      <div class="card board" aria-label="Papan hari tanpa insiden">
+        <span class="stripe"></span>
+        <div class="big" id="zeroDays">0</div>
+        <div>
+          <div class="t1">Hari tanpa insiden</div>
+          <div class="t2" id="zeroSub">Selamat bekerja, utamakan keselamatan.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><svg class="i"><use href="#i-eye"/></svg>Denah zona mesin</h2>
+        <svg id="map" viewBox="0 0 360 250" role="img" aria-label="Denah zona mesin dengan posisi sensor dan pintu">
+          <defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="currentColor" stroke-opacity=".09"/></pattern></defs>
+          <rect width="360" height="250" fill="url(#grid)"/>
+          <rect class="m-wall" x="20" y="20" width="320" height="210" rx="4"/>
+
+          <!-- Mesin -->
+          <g id="mMachine" class="node" data-k="motor" tabindex="0" role="button" aria-label="Mesin">
+            <rect class="halo" x="119" y="64" width="122" height="84" rx="12"/>
+            <rect class="m-machine" x="125" y="70" width="110" height="70" rx="8"/>
+            <g id="mMotor"><circle class="m-ico" cx="180" cy="98" r="13"/><path class="m-ico" d="M180 85v26M167 98h26M171 89l18 18M189 89l-18 18"/></g>
+            <text class="m-t" x="180" y="131" text-anchor="middle">MESIN</text>
+            <path id="mVib" d="M116 84q-7 10 0 20t0 20M244 84q7 10 0 20t0 20"/>
+          </g>
+
+          <!-- Laser -->
+          <g id="mLaser" class="node" data-k="laser" tabindex="0" role="button" aria-label="Jalur laser">
+            <rect class="halo" x="30" y="168" width="300" height="34" rx="10"/>
+            <line class="m-beam" x1="48" y1="185" x2="312" y2="185"/>
+            <rect class="m-sens" x="34" y="175" width="13" height="20" rx="3"/>
+            <rect class="m-sens" x="313" y="175" width="13" height="20" rx="3"/>
+            <g id="mBlock"><circle cx="180" cy="185" r="13" fill="var(--danger)"/><path d="M174 179l12 12M186 179l-12 12" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></g>
+            <text class="m-t" x="180" y="204" text-anchor="middle">Jalur laser</text>
+          </g>
+
+          <!-- Api -->
+          <g id="mFlame" class="node" data-k="flame" tabindex="0" role="button" aria-label="Sensor api">
+            <circle class="halo" cx="56" cy="50" r="24"/>
+            <circle class="ripple" cx="56" cy="50" r="12"/>
+            <circle class="m-sens" cx="56" cy="50" r="15"/>
+            <path class="m-ico" d="M56 41c.8 2.8 4.6 4.4 4.6 8.4a4.6 4.6 0 0 1-9.2 0c0-1.8 1-3 1.9-4 0 1.8 1 2.6 1.9 2.6 0-2.6-.9-4.2.8-7z"/>
+            <text class="m-t" x="56" y="82" text-anchor="middle">Sensor api</text>
+          </g>
+
+          <!-- Pompa -->
+          <g id="mPump" class="node" data-k="pump" tabindex="0" role="button" aria-label="Pompa air">
+            <circle class="halo" cx="104" cy="46" r="24"/>
+            <path id="mPipe" d="M89 46H73"/>
+            <circle class="m-sens" cx="104" cy="46" r="15"/>
+            <path class="m-ico" d="M104 38s5 5.4 5 9a5 5 0 0 1-10 0c0-3.6 5-9 5-9z"/>
+            <text class="m-t" x="104" y="78" text-anchor="middle">Pompa</text>
+          </g>
+
+          <!-- PIR -->
+          <g id="mPir" class="node" data-k="pir" tabindex="0" role="button" aria-label="Sensor gerak">
+            <path class="zone" d="M322 40L252 76L282 132Z"/>
+            <circle class="halo" cx="322" cy="40" r="22"/>
+            <circle class="m-sens" cx="322" cy="40" r="14"/>
+            <path class="m-ico" d="M313 40s3.6-6 9-6 9 6 9 6-3.6 6-9 6-9-6-9-6z"/><circle class="m-ico" cx="322" cy="40" r="2.4"/>
+            <text class="m-t" x="318" y="68" text-anchor="middle">PIR</text>
+          </g>
+
+          <!-- Pintu utama (bawah) -->
+          <g id="mDoor" class="node" data-k="door" tabindex="0" role="button" aria-label="Pintu utama">
+            <rect class="halo" x="134" y="214" width="72" height="26" rx="8"/>
+            <rect class="m-gap" x="140" y="226" width="60" height="9"/>
+            <line class="leaf" x1="140" y1="230" x2="200" y2="230"/>
+            <text class="m-t" x="170" y="246" text-anchor="middle">Pintu utama</text>
+          </g>
+
+          <!-- Pintu darurat (kiri) -->
+          <g id="mEmg" class="node" data-k="emg" tabindex="0" role="button" aria-label="Pintu darurat">
+            <rect class="halo" x="10" y="84" width="26" height="72" rx="8"/>
+            <rect class="m-gap" x="16" y="90" width="9" height="60"/>
+            <line class="leaf" x1="20" y1="90" x2="20" y2="150"/>
+            <rect class="exit-sign" x="28" y="102" width="38" height="16" rx="3"/>
+            <text class="exit-t" x="47" y="113.5" text-anchor="middle">EXIT ➜</text>
+            <text class="m-t" x="24" y="166">Pintu darurat</text>
+          </g>
+        </svg>
+        <div id="mapInfo">Ketuk perangkat pada denah atau kartu sensor untuk melihat detail.</div>
+        <div class="legend"><span><i style="background:var(--safe)"></i>Aman</span><span><i style="background:var(--warn)"></i>Waspada / terbuka</span><span><i style="background:var(--danger)"></i>Bahaya</span><span><i style="background:var(--info)"></i>Pemadam aktif</span></div>
+      </div>
+
+      <div class="card">
+        <h2><svg class="i"><use href="#i-sliders"/></svg>Kondisi sensor &amp; perangkat</h2>
+        <div class="tiles" id="tiles"></div>
+      </div>
+    </section>
+
+    <!-- ================= KONTROL ================= -->
+    <section class="tab" id="tab-control" aria-label="Kontrol mesin">
+      <div class="card">
+        <div class="mach" id="mach">
+          <div class="gear"><svg class="i"><use href="#i-gear"/></svg></div>
+          <div><div id="machTitle">—</div><div id="machSub">Menunggu data perangkat</div></div>
+        </div>
+        <div class="eyebrow" style="margin-bottom:8px">Pemeriksaan sebelum start (interlock)</div>
+        <ul class="checklist" id="checklist"></ul>
+
+        <div id="startArea">
+          <div class="slide" id="slide">
+            <div class="fill" id="slideFill"></div>
+            <div class="lbl" id="slideLbl">Geser untuk menyalakan</div>
+            <button class="knob" id="slideKnob" aria-label="Geser untuk menyalakan mesin"><svg class="i"><use href="#i-power"/></svg></button>
+          </div>
+        </div>
+        <button class="bigbtn stopm" id="btnStopMachine" hidden><svg class="i"><use href="#i-power"/></svg>Matikan mesin</button>
+
+        <div class="resetbox">
+          <button class="hold off" id="btnReset" aria-label="Tahan untuk reset sistem">
+            <svg class="ring" viewBox="0 0 92 92"><circle class="bg" cx="46" cy="46" r="42"/><circle class="pg" id="holdPg" cx="46" cy="46" r="42"/></svg>
+            <span class="c"><span><svg class="i"><use href="#i-reset"/></svg>Reset</span></span>
+          </button>
+          <div id="resetTxt">Reset hanya aktif setelah sumber bahaya hilang. Tahan tombol sekitar 1 detik.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><svg class="i"><use href="#i-vib"/></svg>Ringkasan perangkat</h2>
+        <div class="statgrid">
+          <div><small>Insiden</small><b id="inc">0</b></div>
+          <div><small>Motor</small><b id="mtr">-</b></div>
+          <div><small>WiFi</small><b id="rssi">-</b></div>
+          <div><small>Aktif</small><b id="up">-</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ASISTEN ================= -->
+    <section class="tab" id="tab-assist" aria-label="Asisten suara">
+      <div class="card">
+        <h2><svg class="i"><use href="#i-mic"/></svg>Asisten suara</h2>
+        <div class="voice" id="voiceCard">
+          <button class="mic" id="btnMic" aria-label="Bicara"><svg class="i"><use href="#i-mic"/></svg></button>
+          <div>
+            <div id="heard">Tekan mikrofon lalu ucapkan perintah.<small>Contoh: “nyalakan mesin”, “reset sistem”, “status”, “ringkasan insiden”</small></div>
+            <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="qc" aria-label="Perintah cepat">
+          <button data-cmd="status">Status</button>
+          <button data-cmd="nyalakan mesin">Nyalakan</button>
+          <button data-cmd="matikan mesin">Matikan</button>
+          <button data-cmd="reset sistem">Reset</button>
+          <button data-cmd="ringkasan insiden">Ringkasan</button>
+        </div>
+        <div id="confirm" role="alertdialog" aria-live="assertive">
+          <div class="q" id="confirmQ"></div>
+          <div class="row" style="margin-top:0"><button class="btn ok" id="cYes">Ya, lanjutkan</button><button class="btn" id="cNo">Batal</button></div>
+        </div>
+        <form id="cmdForm" autocomplete="off">
+          <input id="cmdText" placeholder="Atau ketik perintah…" autocapitalize="off" aria-label="Ketik perintah">
+          <button class="btn primary" style="flex:none" type="submit">Kirim</button>
+        </form>
+        <div class="hint">“Stop” dan “darurat” langsung dijalankan. “Nyalakan” dan “reset” selalu minta konfirmasi. Proteksi di ESP32 tetap menolak start/reset saat bahaya masih aktif, apa pun perintahnya.</div>
+      </div>
+    </section>
+
+    <!-- ================= LAPORAN ================= -->
+    <section class="tab" id="tab-report" aria-label="Laporan">
+      <div>
+        <div class="card">
+          <h2><svg class="i"><use href="#i-doc"/></svg>Ringkasan insiden</h2>
+          <div class="sumrow">
+            <select id="sumDays" aria-label="Periode"><option value="1">24 jam</option><option value="7" selected>7 hari</option><option value="30">30 hari</option></select>
+            <button class="btn primary" id="btnSum">Buat ringkasan</button>
+            <button class="btn" id="btnSumSpeak">Bacakan</button>
+          </div>
+          <div id="sumOut">Belum ada ringkasan.</div>
+          <div class="chart" id="chart" role="img" aria-label="Grafik jumlah insiden per periode"></div>
+          <div id="chartInfo">Ketuk batang grafik untuk melihat detail.</div>
+          <div id="causes"></div>
+          <div class="hint">Hanya kejadian yang terlihat saat dashboard terbuka yang tercatat rinci. Kejadian saat dashboard ditutup dihitung sebagai “tidak terekam”.</div>
+        </div>
+        <div class="card">
+          <h2><svg class="i"><use href="#i-bell"/></svg>Log aktivitas</h2>
+          <ul id="log"></ul>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2><svg class="i"><use href="#i-alert"/></svg>Prosedur darurat</h2>
+          <div class="sos"><svg class="i" style="font-size:22px"><use href="#i-phone"/></svg>Nomor darurat nasional: 112</div>
+          <details>
+            <summary><svg class="i" style="color:var(--danger-t)"><use href="#i-flame"/></svg>Jika api terdeteksi</summary>
+            <ol><li>Tetap tenang, jangan panik.</li><li>Mesin berhenti otomatis, pompa air menyala, dan pintu darurat terbuka.</li><li>Segera evakuasi lewat pintu darurat menuju titik kumpul.</li><li>Hubungi petugas K3 atau 112.</li><li>Jangan kembali ke area sebelum dinyatakan aman, lalu reset sistem.</li></ol>
+          </details>
+          <details>
+            <summary><svg class="i" style="color:var(--warn-t)"><use href="#i-laser"/></svg>Jika laser terputus atau getaran tinggi</summary>
+            <ol><li>Pastikan tidak ada orang di zona berbahaya mesin.</li><li>Periksa penyebab: benda menghalangi jalur laser atau komponen longgar.</li><li>Bersihkan atau perbaiki sumber masalah.</li><li>Reset sistem, lalu jalankan mesin kembali.</li></ol>
+          </details>
+          <details>
+            <summary><svg class="i" style="color:var(--danger-t)"><use href="#i-stop"/></svg>Kapan memakai tombol E-STOP</summary>
+            <ol><li>Ada orang tersangkut, terluka, atau berada terlalu dekat dengan bagian bergerak.</li><li>Mesin berperilaku tidak normal: bunyi, bau, asap, atau percikan api.</li><li>Tekan tombol merah mengambang atau tombol fisik E-STOP.</li></ol>
+          </details>
+          <div class="hint">Isi prosedur ini contoh umum. Sesuaikan dengan SOP dan titik kumpul di lokasi Anda.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Proteksi (relay, pompa, pintu) berjalan lokal di ESP32 dan tetap bekerja walau internet putus. Dashboard ini hanya memantau &amp; mengirim perintah.</footer>
+</div>
+
+<button class="fab" id="fabStop" aria-label="Emergency stop">STOP<small>DARURAT</small></button>
+
+<nav class="tabbar" aria-label="Navigasi utama" role="tablist">
+  <button role="tab" id="tbHome" data-tab="home" aria-selected="true"><svg class="i"><use href="#i-home"/></svg>Beranda</button>
+  <button role="tab" id="tbControl" data-tab="control" aria-selected="false"><svg class="i"><use href="#i-sliders"/></svg>Kontrol</button>
+  <button role="tab" id="tbAssist" data-tab="assist" aria-selected="false"><svg class="i"><use href="#i-mic"/></svg>Asisten</button>
+  <button role="tab" id="tbReport" data-tab="report" aria-selected="false"><svg class="i"><use href="#i-doc"/></svg>Laporan</button>
+</nav>
+
+<div id="toast" role="status"></div>
+
+<dialog id="dlg">
+  <h2>Pengaturan</h2>
+  <p>Disimpan hanya di browser perangkat ini. Gunakan akun broker khusus dashboard, bukan akun ESP32.</p>
+  <label>URL WebSocket broker (wss://…:8884/mqtt)</label>
+  <input id="fUrl" placeholder="wss://xxxx.s1.hivemq.cloud:8884/mqtt" autocapitalize="off" autocomplete="off">
+  <label>Username</label>
+  <input id="fUser" autocapitalize="off" autocomplete="username">
+  <label>Password</label>
+  <input id="fPass" type="password" autocomplete="current-password">
+  <label>ID perangkat</label>
+  <input id="fId" placeholder="safeguard01" autocapitalize="off">
+  <label>Topik ntfy (notifikasi saat dashboard ditutup)</label>
+  <input id="fNtfy" placeholder="topik-rahasia-anda" autocapitalize="off">
+  <h3>AI (opsional)</h3>
+  <p>Kosongkan jika tidak dipakai. Tanpa ini, perintah suara tetap jalan dengan kata kunci dan ringkasan dibuat lokal. Jika diisi, ucapan yang tidak dikenali dan data ringkasan insiden dikirim ke proxy Anda.</p>
+  <label>URL proxy AI (Cloudflare Worker)</label>
+  <input id="fAi" placeholder="https://nama.akun.workers.dev" autocapitalize="off" autocomplete="off">
+  <label>Token proxy</label>
+  <input id="fAiTok" type="password" autocomplete="off">
+  <div class="row">
+    <button class="btn primary" id="saveCfg">Simpan &amp; hubungkan</button>
+    <button class="btn" id="testNotif">Tes notifikasi</button>
+    <button class="btn" id="openNtfy">Buka ntfy</button>
+    <button class="btn" id="clearInc">Hapus data insiden</button>
+    <button class="btn" id="closeCfg">Tutup</button>
+  </div>
+</dialog>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+// PARSER-START
+const INTENTS = ['start', 'stop', 'estop', 'reset', 'status', 'summary'];
+function normText(t) {
+  return String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function parseIntent(raw) {
+  const t = ' ' + normText(raw) + ' ';
+  let intent = null;
+  if (/\b(darurat|emergency|estop|e stop)\b/.test(t)) intent = 'estop';
+  else if (/\b(reset|setel ulang|atur ulang|pulihkan)\b/.test(t)) intent = 'reset';
+  else if (/\b(ringkas\w*|laporan|rangkum\w*|rekap\w*)\b/.test(t)) intent = 'summary';
+  else if (/\b(status|kondisi|keadaan|bagaimana|gimana)\b/.test(t)) intent = 'status';
+  else if (/\b(matikan|hentikan|berhenti|stop|setop|setob)\b/.test(t)) intent = 'stop';
+  else if (/\b(nyalakan|hidupkan|jalankan|start|mulai|aktifkan|starter)\b/.test(t)) intent = 'start';
+  // kalimat penyangkalan tidak boleh memicu aksi yang berisiko
+  if ((intent === 'start' || intent === 'reset') && /\b(jangan\w*|tidak|batal\w*|bukan|nggak|enggak|gak|cancel)\b/.test(t)) return null;
+  return intent;
+}
+function parseYesNo(raw) {
+  const t = ' ' + normText(raw) + ' ';
+  if (/\b(tidak|jangan\w*|batal\w*|cancel|nggak|enggak|gak|no)\b/.test(t)) return 'no';
+  if (/\b(ya|iya|yakin|lanjut|lanjutkan|oke|ok|setuju|yes)\b/.test(t)) return 'yes';
+  return null;
+}
+// PARSER-END
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+  const ico = id => '<svg class="i"><use href="#' + id + '"/></svg>';
+
+  const CFG_DEFAULT = { url: '', user: '', pass: '', id: 'safeguard01', ntfy: '', aiUrl: '', aiToken: '' };
+  let cfg = Object.assign({}, CFG_DEFAULT, store.get('sg_cfg', {}));
+  let muted = store.get('sg_muted', false);
+  let logs = store.get('sg_logs', []);
+  let incs = store.get('sg_inc', []);   // [{ts, cause, n}]
+  let sinceTs = store.get('sg_since', null);
+  if (!sinceTs) { sinceTs = Date.now(); store.set('sg_since', sinceTs); }
+  let client = null, prev = null, state = null, lastStateAt = 0, devStatus = 'unknown';
+  let audioCtx = null, rec = null, listening = false;
+  let pending = null, pendingTimer = null, lastSummary = '', mapSel = null, chartSel = -1;
+
+  const topics = () => ({
+    state: `safeguard/${cfg.id}/state`,
+    status: `safeguard/${cfg.id}/status`,
+    cmd: `safeguard/${cfg.id}/cmd`
+  });
+
+  // ---------- util UI ----------
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+  function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
+  const hhmmss = () => new Date().toLocaleTimeString('id-ID', { hour12: false });
+  function addLog(msg, level = '') {
+    logs.unshift({ t: hhmmss(), msg, level });
+    logs = logs.slice(0, 50); store.set('sg_logs', logs); renderLog();
+  }
+  function renderLog() {
+    const ul = $('log'); ul.textContent = '';
+    if (!logs.length) { const li = document.createElement('li'); li.textContent = 'Belum ada kejadian'; ul.appendChild(li); return; }
+    for (const e of logs) {
+      const li = document.createElement('li'); li.className = e.level;
+      const tm = document.createElement('time'); tm.textContent = e.t;
+      const sp = document.createElement('span'); sp.textContent = e.msg;
+      li.append(tm, sp); ul.appendChild(li);
+    }
+  }
+  function fmtUp(s) {
+    if (s < 60) return s + 'd'; if (s < 3600) return Math.floor(s / 60) + 'm';
+    if (s < 86400) return Math.floor(s / 3600) + 'j'; return Math.floor(s / 86400) + 'h';
+  }
+
+  // ---------- tema & tab ----------
+  function applyTheme(t) {
+    const root = document.documentElement;
+    if (t) root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
+    const light = t ? t === 'light' : window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches;
+    const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.content = light ? '#eef1f4' : '#0b0f14';
+  }
+  $('btnTheme').addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const isLight = cur ? cur === 'light' : (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+    const next = isLight ? 'dark' : 'light'; store.set('sg_theme', next); applyTheme(next);
+  });
+  function setTab(name, scroll) {
+    document.body.dataset.tab = name; store.set('sg_tab', name);
+    document.querySelectorAll('.tabbar button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
+    if (scroll !== false) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  // ---------- suara alarm & notifikasi ----------
+  function unlockAudio() {
+    try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch {}
+  }
+  function alarm() {
+    if (muted || !audioCtx) return;
+    try {
+      const t0 = audioCtx.currentTime;
+      for (let i = 0; i < 6; i++) {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'square'; o.frequency.value = i % 2 ? 880 : 660;
+        g.gain.value = 0.12; o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0 + i * 0.25); o.stop(t0 + i * 0.25 + 0.2);
+      }
+    } catch {}
+  }
+  async function pushNotify(title, body, tag) {
+    buzz([300, 150, 300, 150, 600]);
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opts = { body, tag, renotify: true, requireInteraction: true, vibrate: [300, 150, 300] };
+    try {
+      const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+      if (reg && reg.showNotification) await reg.showNotification(title, opts); else new Notification(title, opts);
+    } catch { try { new Notification(title, opts); } catch {} }
+  }
+  function raise(title, body, tag) {
+    addLog(title + ' — ' + body, 'bad'); toast(title); alarm(); pushNotify(title, body, tag);
+  }
+  function refreshNotifBtn() {
+    const ok = 'Notification' in window && Notification.permission === 'granted';
+    $('btnNotif').classList.toggle('active', ok);
+    $('muteUse').setAttribute('href', muted ? '#i-mute' : '#i-vol');
+  }
+
+  // =====================================================================
+  //                              RENDER
+  // =====================================================================
+  const TILES = [
+    { k: 'laser', i: 'i-laser', n: 'Jalur laser', f: s => s.laser, c: 'bad', on: 'Terputus', off: 'Aman' },
+    { k: 'vib', i: 'i-vib', n: 'Getaran', f: s => s.vib, c: 'bad', on: 'Tinggi', off: 'Normal' },
+    { k: 'flame', i: 'i-flame', n: 'Sensor api', f: s => s.flame, c: 'bad', on: 'Api!', off: 'Aman' },
+    { k: 'estop', i: 'i-stop', n: 'E-STOP fisik', f: s => s.estop, c: 'bad', on: 'Ditekan', off: 'Terlepas' },
+    { k: 'pir', i: 'i-eye', n: 'Gerakan (PIR)', f: s => s.pir, c: 'warn', on: 'Ada orang', off: 'Kosong' },
+    { k: 'pump', i: 'i-drop', n: 'Pompa air', f: s => s.pump, c: 'info', on: 'Menyala', off: 'Siaga' },
+    { k: 'door', i: 'i-door', n: 'Pintu utama', f: s => s.door, c: 'warn', on: 'Terbuka', off: 'Tertutup' },
+    { k: 'emg', i: 'i-exit', n: 'Pintu darurat', f: s => s.door, c: 'warn', on: 'Terbuka', off: 'Tertutup' }
+  ];
+  (function buildTiles() {
+    const box = $('tiles');
+    for (const t of TILES) {
+      const b = document.createElement('button'); b.className = 'tile na'; b.id = 'tile-' + t.k; b.type = 'button';
+      b.innerHTML = ico(t.i) + '<span><span class="n"></span><br><span class="v">—</span></span>';
+      b.querySelector('.n').textContent = t.n;
+      b.addEventListener('click', () => { selectNode(t.k); $('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+      box.appendChild(b);
+    }
+  })();
+
+  const NODE_IDS = { motor: 'mMachine', laser: 'mLaser', flame: 'mFlame', pump: 'mPump', pir: 'mPir', door: 'mDoor', emg: 'mEmg' };
+  function nodeCaption(k, s, fresh) {
+    if (!s || !fresh) return 'Perangkat offline — status tidak diketahui.';
+    switch (k) {
+      case 'motor': return 'Motor mesin: ' + (s.mtr ? 'BERJALAN' : 'berhenti') + (s.st === 'BAHAYA' ? ' (terkunci karena bahaya)' : '') + '.';
+      case 'laser': return 'Jalur laser (LDR): ' + (s.laser ? 'TERPUTUS — ada benda/orang di jalur.' : 'tidak terhalang.');
+      case 'flame': return 'Sensor api KY-026: ' + (s.flame ? 'API TERDETEKSI — pompa dan pintu darurat aktif.' : 'tidak ada api.');
+      case 'pump': return 'Pompa air (relay HW-482): ' + (s.pump ? 'MENYALA memadamkan api.' : 'siaga, hanya menyala saat ada api.');
+      case 'pir': return 'Sensor gerak PIR: ' + (s.pir ? 'ada orang di dekat mesin (status WASPADA).' : 'area kosong.');
+      case 'door': return 'Pintu konvensional: ' + (s.door ? 'TERBUKA karena api, tetap terbuka sampai reset.' : 'tertutup.');
+      case 'emg': return 'Pintu darurat: ' + (s.door ? 'TERBUKA — gunakan sebagai jalur evakuasi.' : 'tertutup, terbuka otomatis saat api terdeteksi.');
+      case 'vib': return 'Sensor getaran: ' + (s.vib ? 'getaran TINGGI terdeteksi.' : 'normal.');
+      case 'estop': return 'Tombol E-STOP fisik: ' + (s.estop ? 'DITEKAN — sistem terkunci.' : 'terlepas.');
+    }
+    return '';
+  }
+  function selectNode(k) {
+    mapSel = k;
+    document.querySelectorAll('#map .node').forEach(n => n.classList.remove('sel'));
+    const id = NODE_IDS[k]; if (id) $(id).classList.add('sel');
+    $('mapInfo').textContent = nodeCaption(k, state, isFresh());
+  }
+  document.querySelectorAll('#map .node').forEach(n => {
+    n.addEventListener('click', () => selectNode(n.dataset.k));
+    n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectNode(n.dataset.k); } });
+  });
+
+  function setCls(id, cls, on) { $(id).classList.toggle(cls, !!on); }
+  function isFresh() { return !!(state && (Date.now() - lastStateAt < 6000) && devStatus !== 'offline'); }
+
+  const HERO = {
+    NORMAL: { t: 'Normal', r: 'Tidak ada gangguan. Kondisi aman.', i: '#i-check' },
+    WASPADA: { t: 'Waspada', r: 'Ada gerakan di dekat mesin.', i: '#i-alert' },
+    BAHAYA: { t: 'Bahaya', r: '', i: '#i-danger' },
+    OFF: { t: 'Offline', r: 'Perangkat tidak mengirim data.', i: '#i-off' }
+  };
+  function nextStep(s, fresh) {
+    if (!s) return 'Menunggu data dari perangkat. Pastikan ESP32 menyala dan terhubung WiFi.';
+    if (!fresh) return 'Periksa daya dan WiFi ESP32. Proteksi di lokasi tetap bekerja walau dashboard offline.';
+    if (s.st === 'BAHAYA') {
+      if (s.flame) return 'Evakuasi lewat pintu darurat. Jangan masuk sebelum api padam, lalu reset sistem.';
+      if (s.laser) return 'Singkirkan benda atau orang dari jalur laser, lalu tahan tombol Reset.';
+      if (s.vib) return 'Periksa sumber getaran pada mesin, lalu tahan tombol Reset.';
+      if (s.estop) return 'Lepas tombol E-STOP fisik (putar/tarik), lalu tahan tombol Reset.';
+      return 'Sumber bahaya sudah hilang. Tahan tombol Reset di tab Kontrol untuk membuka kunci.';
+    }
+    if (s.st === 'WASPADA') return 'Pastikan orang di dekat mesin memakai APD dan menjaga jarak dari bagian bergerak.';
+    return s.mtr ? 'Mesin berjalan normal. Tetap pantau area kerja.' : 'Mesin siap. Buka tab Kontrol dan geser untuk menyalakan.';
+  }
+
+  const PREV = {};
+  function render() {
+    const s = state, fresh = isFresh();
+    const st = (!s || !fresh) ? 'OFF' : s.st;
+    document.body.dataset.state = st;
+    const h = HERO[st];
+    $('status').textContent = h.t;
+    $('signUse').setAttribute('href', h.i);
+    $('reason').textContent = st === 'BAHAYA' ? 'Penyebab: ' + s.reason : (!s ? 'Menunggu data perangkat…' : h.r);
+    $('chipMotor').textContent = 'Mesin ' + (s && fresh ? (s.mtr ? 'menyala' : 'mati') : '—');
+    $('chipDev').textContent = 'Perangkat ' + (!s ? '—' : fresh ? 'online' : 'offline');
+    $('nextTxt').textContent = nextStep(s, fresh);
+
+    // peringatan aktif
+    const items = [];
+    if (s && fresh) {
+      if (s.st === 'BAHAYA') items.push(['', 'i-danger', 'BAHAYA: ' + s.reason + '. Mesin dihentikan.']);
+      if (s.flame) items.push(['', 'i-flame', 'Api terdeteksi. Pompa air menyala.']);
+      if (s.door) items.push(['w', 'i-exit', 'Pintu konvensional dan pintu darurat TERBUKA.']);
+    }
+    const key = JSON.stringify(items);
+    if (PREV.alerts !== key) {
+      PREV.alerts = key; const ul = $('alertList'); ul.textContent = '';
+      items.forEach(([c, ic, t]) => { const li = document.createElement('li'); if (c) li.className = c; li.innerHTML = ico(ic); const sp = document.createElement('span'); sp.textContent = t; li.appendChild(sp); ul.appendChild(li); });
+    }
+
+    // tile
+    for (const t of TILES) {
+      const el = $('tile-' + t.k), v = el.querySelector('.v');
+      if (!s || !fresh) { el.className = 'tile na'; v.textContent = '—'; continue; }
+      const on = !!t.f(s);
+      el.className = 'tile ' + (on ? t.c : 'ok');
+      v.textContent = on ? t.on : t.off;
+    }
+
+    // denah
+    const live = !!(s && fresh);
+    setCls('mMachine', 'run', live && s.mtr);
+    setCls('mVib', 'bad', live && s.vib);
+    setCls('mLaser', 'bad', live && s.laser);
+    setCls('mFlame', 'bad', live && s.flame);
+    setCls('mPump', 'on', live && s.pump);
+    setCls('mPir', 'on', live && s.pir);
+    setCls('mDoor', 'open', live && s.door);
+    setCls('mEmg', 'open', live && s.door);
+    if (mapSel) $('mapInfo').textContent = nodeCaption(mapSel, s, fresh);
+
+    // papan hari tanpa insiden
+    const lastAny = incs.length ? incs.reduce((a, b) => (b.ts > a.ts ? b : a)) : null;
+    const base = lastAny ? lastAny.ts : sinceTs;
+    $('zeroDays').textContent = Math.max(0, Math.floor((Date.now() - base) / 864e5));
+    $('zeroSub').textContent = lastAny
+      ? 'Insiden terakhir: ' + (String(lastAny.cause).startsWith('Tidak terekam') ? 'tidak terekam' : lastAny.cause) + ' · ' + new Date(lastAny.ts).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+      : 'Belum ada insiden tercatat sejak dashboard dipakai.';
+
+    renderControl(s, fresh);
+    if (s) {
+      $('inc').textContent = s.inc; $('mtr').textContent = s.mtr ? 'ON' : 'OFF';
+      $('rssi').textContent = s.rssi; $('up').textContent = fmtUp(s.up);
+    }
+    renderConn();
+  }
+
+  function startBlockers(s, fresh) {
+    const list = [
+      ['Perangkat online', !!(s && fresh)],
+      ['Jalur laser tidak terhalang', !(s && s.laser)],
+      ['Getaran normal', !(s && s.vib)],
+      ['Tidak ada api', !(s && s.flame)],
+      ['Tombol E-STOP fisik terlepas', !(s && s.estop)],
+      ['Sistem tidak terkunci (bahaya)', !(s && s.st === 'BAHAYA')]
+    ];
+    return list;
+  }
+  function canStart() {
+    const s = state, fresh = isFresh();
+    return !!(s && fresh && startBlockers(s, fresh).every(x => x[1]));
+  }
+  function canReset() {
+    const s = state;
+    return !!(s && isFresh() && s.st === 'BAHAYA' && !dangerActive());
+  }
+  function renderControl(s, fresh) {
+    const live = !!(s && fresh);
+    const list = startBlockers(s, fresh);
+    const sig = list.map(x => x[1] ? 1 : 0).join('');
+    if (PREV.check !== sig) {
+      PREV.check = sig; const ul = $('checklist'); ul.textContent = '';
+      for (const [t, ok] of list) {
+        const li = document.createElement('li'); li.className = ok ? 'ok' : 'no';
+        li.innerHTML = ico(ok ? 'i-tick' : 'i-cross'); const sp = document.createElement('span'); sp.textContent = t; li.appendChild(sp); ul.appendChild(li);
+      }
+    }
+    const locked = live && s.st === 'BAHAYA';
+    const run = live && s.mtr;
+    const m = $('mach'); m.className = 'mach' + (run ? ' run' : '') + (locked ? ' lock' : '');
+    $('machTitle').textContent = !live ? 'Offline' : locked ? 'Mesin terkunci' : run ? 'Mesin menyala' : 'Mesin mati';
+    $('machSub').textContent = !live ? 'Tidak ada data dari perangkat' : locked ? 'Atasi bahaya lalu reset untuk membuka kunci' : run ? 'Motor berjalan normal' : (canStart() ? 'Siap dinyalakan' : 'Belum memenuhi syarat start');
+
+    // area start
+    $('startArea').hidden = !!(live && s.on);
+    $('btnStopMachine').hidden = !(live && s.on);
+    const ok = canStart();
+    $('slide').classList.toggle('lock', !ok);
+    $('slideLbl').textContent = ok ? 'Geser untuk menyalakan' : (locked ? 'Terkunci — reset dulu' : !live ? 'Perangkat offline' : 'Syarat start belum terpenuhi');
+    $('slideKnob').setAttribute('aria-disabled', ok ? 'false' : 'true');
+
+    // reset
+    const rr = canReset();
+    $('btnReset').classList.toggle('off', !rr);
+    $('resetTxt').textContent = !live ? 'Perangkat offline, reset tidak tersedia.' : !locked ? 'Sistem tidak terkunci, reset tidak diperlukan.' : (rr ? 'Kondisi sudah aman. Tahan tombol sekitar 1 detik untuk reset.' : 'Sumber bahaya masih aktif. Atasi dulu sebelum reset.');
+  }
+
+  function renderConn() {
+    const connected = client && client.connected;
+    $('dotBroker').className = 'dot' + (connected ? (devStatus === 'online' ? ' on' : ' mid') : '');
+    $('conn').textContent = !cfg.url ? 'Belum diatur' : connected ? (devStatus === 'online' ? 'Online' : devStatus === 'offline' ? 'Perangkat offline' : 'Menunggu perangkat') : 'Terputus';
+  }
+
+  // ---------- pencatatan insiden terstruktur ----------
+  function recordIncident(cause, n = 1) {
+    incs.push({ ts: Date.now(), cause, n });
+    incs = incs.slice(-300);
+    store.set('sg_inc', incs);
+    renderReport();
+  }
+
+  // ---------- deteksi kejadian dari perubahan state ----------
+  function detect(s) {
+    if (!prev) {
+      const seen = store.get('sg_incSeen', null);
+      if (seen !== null && s.inc > seen) recordIncident('Tidak terekam (dashboard tertutup)', s.inc - seen);
+      addLog('Status awal: ' + s.st + (s.st === 'BAHAYA' ? ' (' + s.reason + ')' : ''), s.st === 'BAHAYA' ? 'bad' : 'ok');
+      store.set('sg_incSeen', s.inc);
+      return;
+    }
+    if (s.inc !== prev.inc) store.set('sg_incSeen', s.inc);
+
+    if (s.flame && !prev.flame) { recordIncident('Api terdeteksi'); raise('API TERDETEKSI', 'Pompa air menyala dan pintu terbuka', 'flame'); }
+    if (s.door && !prev.door) raise('Pintu terbuka', 'Pintu konvensional dan pintu emergency terbuka', 'door');
+    if (!s.door && prev.door) addLog('Pintu ditutup kembali', 'ok');
+    if (s.st === 'BAHAYA' && prev.st !== 'BAHAYA' && s.reason !== 'Api terdeteksi') {
+      recordIncident(s.reason);
+      raise('BAHAYA: ' + s.reason, 'Mesin dihentikan otomatis', 'danger');
+    }
+    if (s.pump && !prev.pump) addLog('Pompa air menyala', 'warn');
+    if (!s.pump && prev.pump) addLog('Pompa air mati', '');
+    if (s.st !== 'BAHAYA' && prev.st === 'BAHAYA') addLog('Sistem di-reset, kembali ' + s.st, 'ok');
+    if (s.on && !prev.on) addLog('Mesin dinyalakan', 'ok');
+    if (!s.on && prev.on && s.st !== 'BAHAYA') addLog('Mesin dimatikan', '');
+  }
+
+  // ---------- MQTT ----------
+  function connect() {
+    if (client) { try { client.end(true); } catch {} client = null; }
+    if (!cfg.url || typeof mqtt === 'undefined') { renderConn(); return; }
+    prev = null; state = null; devStatus = 'unknown';
+    const t = topics();
+    client = mqtt.connect(cfg.url, {
+      username: cfg.user, password: cfg.pass, clean: true, keepalive: 30,
+      reconnectPeriod: 3000, connectTimeout: 8000,
+      clientId: 'sg-web-' + Math.random().toString(16).slice(2, 10)
+    });
+    client.on('connect', () => { client.subscribe([t.state, t.status], { qos: 1 }); renderConn(); addLog('Terhubung ke broker', 'ok'); });
+    client.on('reconnect', renderConn);
+    client.on('close', renderConn);
+    client.on('offline', renderConn);
+    client.on('error', e => { toast('MQTT: ' + (e && e.message ? e.message : 'error')); });
+    client.on('message', (topic, payload) => {
+      const txt = payload.toString();
+      if (topic === t.status) {
+        const was = devStatus; devStatus = txt;
+        if (was !== txt) addLog('Perangkat ' + txt, txt === 'online' ? 'ok' : 'warn');
+        render(); return;
+      }
+      if (topic === t.state) {
+        let s; try { s = JSON.parse(txt); } catch { return; }
+        lastStateAt = Date.now(); detect(s); prev = state = s; render();
+      }
+    });
+  }
+
+  function send(cmd) {
+    if (!client || !client.connected) { toast('Tidak terhubung ke broker'); return false; }
+    if (devStatus === 'offline') toast('Perangkat offline — perintah mungkin tidak sampai');
+    client.publish(topics().cmd, cmd, { qos: 1, retain: false });
+    return true;
+  }
+  const dangerActive = () => !!(state && (state.laser || state.vib || state.flame || state.estop));
+
+  // =====================================================================
+  //                         KONTROL MANUAL
+  // =====================================================================
+  $('fabStop').addEventListener('click', () => { unlockAudio(); buzz(200); if (send('estop')) toast('E-STOP dikirim'); });
+  $('btnStopMachine').addEventListener('click', () => { unlockAudio(); if (send('stop')) { buzz(80); toast('Perintah stop dikirim'); } });
+
+  // geser untuk start
+  (function slider() {
+    const track = $('slide'), knob = $('slideKnob'), fill = $('slideFill'), lbl = $('slideLbl');
+    let dragging = false, startX = 0, max = 0, p = 0;
+    function set(v) { p = v; knob.style.transform = 'translateX(' + (v * max) + 'px)'; fill.style.width = (v * max + 56) * (v > 0 ? 1 : 0) + 'px'; lbl.style.opacity = String(1 - v * 1.2); }
+    function lockedMsg() {
+      const s = state, fresh = isFresh();
+      const bad = startBlockers(s, fresh).find(x => !x[1]);
+      toast(bad ? 'Belum bisa start: ' + bad[0].toLowerCase() : 'Belum bisa start');
+      buzz([60, 40, 60]);
+    }
+    knob.addEventListener('pointerdown', e => {
+      unlockAudio();
+      if (!canStart()) { lockedMsg(); return; }
+      dragging = true; startX = e.clientX; max = track.clientWidth - knob.offsetWidth - 8;
+      try { knob.setPointerCapture(e.pointerId); } catch {}
+      track.classList.add('drag');
+    });
+    knob.addEventListener('pointermove', e => { if (!dragging) return; set(Math.max(0, Math.min(1, (e.clientX - startX) / max))); });
+    function end() {
+      if (!dragging) return; dragging = false; track.classList.remove('drag');
+      if (p >= 0.92) {
+        if (canStart() && send('start')) { buzz(120); toast('Perintah start dikirim'); }
+      }
+      set(0);
+    }
+    knob.addEventListener('pointerup', end);
+    knob.addEventListener('pointercancel', end);
+    knob.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault();
+      if (!canStart()) { lockedMsg(); return; }
+      if (confirm('Nyalakan mesin? Pastikan area sekitar mesin aman.') && send('start')) toast('Perintah start dikirim');
+    });
+    window.addEventListener('resize', () => { max = track.clientWidth - knob.offsetWidth - 8; });
+  })();
+
+  // tahan untuk reset
+  (function holdReset() {
+    const btn = $('btnReset'), pg = $('holdPg'), HOLD = 1100, C = 263.9;
+    let t0 = 0, raf = 0, active = false;
+    function frame(now) {
+      if (!active) return;
+      const p = Math.min(1, (now - t0) / HOLD);
+      pg.style.strokeDashoffset = String(C * (1 - p));
+      if (p >= 1) { active = false; done(); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    function done() {
+      pg.style.strokeDashoffset = String(C);
+      if (canReset() && send('reset')) { buzz(120); toast('Reset dikirim. Mesin tetap mati sampai dinyalakan.'); }
+    }
+    function cancel() { active = false; cancelAnimationFrame(raf); pg.style.strokeDashoffset = String(C); }
+    btn.addEventListener('pointerdown', e => {
+      unlockAudio();
+      if (!canReset()) {
+        btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); buzz([60, 40, 60]);
+        toast(state && state.st === 'BAHAYA' ? (dangerActive() ? 'Reset ditolak: bahaya masih aktif' : 'Perangkat offline') : 'Reset tidak diperlukan');
+        return;
+      }
+      active = true; t0 = performance.now(); raf = requestAnimationFrame(frame);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, cancel));
+    btn.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault();
+      if (!canReset()) { toast('Reset belum bisa dilakukan'); return; }
+      if (confirm('Reset sistem? Mesin tetap OFF sampai dinyalakan.') && send('reset')) toast('Reset dikirim');
+    });
+  })();
+
+  // =====================================================================
+  //                         ASISTEN SUARA + AI
+  // =====================================================================
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function setHeard(main, sub) {
+    const h = $('heard'); h.textContent = main;
+    if (sub) { const s = document.createElement('small'); s.textContent = sub; h.appendChild(s); }
+  }
+  function setMic(on) { $('btnMic').classList.toggle('live', on); $('voiceCard').classList.toggle('listening', on); }
+
+  function say(text) {
+    return new Promise(resolve => {
+      try {
+        if (!('speechSynthesis' in window)) return resolve();
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'id-ID'; u.rate = 1.0;
+        let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
+        u.onend = fin; u.onerror = fin; setTimeout(fin, 9000);
+        speechSynthesis.speak(u);
+      } catch { resolve(); }
+    });
+  }
+  function reply(text, sub) { setHeard(text, sub); return say(text); }
+
+  function stopListen() { try { rec && rec.abort(); } catch {} listening = false; setMic(false); }
+  function listen(onText) {
+    if (!SR) { toast('Browser ini tidak mendukung suara — ketik perintah'); return false; }
+    stopListen();
+    rec = new SR();
+    rec.lang = 'id-ID'; rec.interimResults = false; rec.maxAlternatives = 1; rec.continuous = false;
+    rec.onresult = e => { const txt = e.results[0][0].transcript; onText(txt); };
+    rec.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Izin mikrofon ditolak');
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Suara: ' + e.error);
+    };
+    rec.onend = () => { listening = false; setMic(false); };
+    try { rec.start(); listening = true; setMic(true); setHeard('Mendengarkan…'); return true; }
+    catch { return false; }
+  }
+
+  async function askAI(text) {
+    if (!cfg.aiUrl) return null;
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const r = await fetch(cfg.aiUrl, {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json', 'X-App-Token': cfg.aiToken || '' },
+        body: JSON.stringify({ mode: 'intent', text: String(text).slice(0, 200) })
+      });
+      if (!r.ok) return null;
+      const j = await r.json();
+      return INTENTS.includes(j.intent) ? j.intent : 'none';
+    } catch { return null; } finally { clearTimeout(to); }
+  }
+
+  function clearPending() {
+    pending = null; clearTimeout(pendingTimer); $('confirm').classList.remove('show');
+  }
+  function askConfirm(intent) {
+    const label = intent === 'start' ? 'Nyalakan mesin' : 'Reset sistem';
+    pending = { intent };
+    $('confirmQ').textContent = label + '? Pastikan area sekitar mesin aman.';
+    $('confirm').classList.add('show');
+    clearTimeout(pendingTimer); pendingTimer = setTimeout(() => { if (pending) { clearPending(); setHeard('Konfirmasi kedaluwarsa, perintah dibatalkan.'); } }, 15000);
+    setHeard(label + '? Ucapkan ya atau tidak.');
+    say(label + '? Ucapkan ya atau tidak.').then(() => { if (pending && pending.intent === intent) listen(t => handleCommand(t)); });
+  }
+  async function confirmYes() {
+    const p = pending; if (!p) return; clearPending();
+    if (p.intent === 'start') {
+      if (state && state.st === 'BAHAYA') { await reply('Start ditolak. Sistem masih bahaya, reset dulu.'); return; }
+      if (send('start')) await reply('Mesin dinyalakan.');
+    } else if (p.intent === 'reset') {
+      if (dangerActive()) { await reply('Reset ditolak. Kondisi bahaya masih aktif.'); return; }
+      if (send('reset')) await reply('Reset dikirim. Mesin tetap mati sampai dinyalakan.');
+    }
+  }
+  function confirmNo() { if (pending) { clearPending(); reply('Dibatalkan.'); } }
+  $('cYes').addEventListener('click', () => { unlockAudio(); confirmYes(); });
+  $('cNo').addEventListener('click', confirmNo);
+
+  function statusSentence() {
+    if (!state) return 'Belum ada data dari perangkat.';
+    if (!isFresh()) return 'Perangkat tidak mengirim data. Status tidak diketahui.';
+    let t = 'Status ' + state.st + '. Mesin ' + (state.mtr ? 'menyala' : 'mati') + '.';
+    if (state.st === 'BAHAYA') t += ' Penyebab ' + state.reason + '.';
+    if (state.flame) t += ' Api terdeteksi, pompa menyala.';
+    if (state.door) t += ' Pintu terbuka.';
+    return t;
+  }
+
+  async function runIntent(intent) {
+    switch (intent) {
+      case 'estop':
+        if (send('estop')) await reply('Emergency stop dikirim.');
+        break;
+      case 'stop':
+        if (send('stop')) await reply('Mesin dimatikan.');
+        break;
+      case 'start':
+        if (!state || !isFresh()) { await reply('Perangkat offline. Start tidak dikirim.'); break; }
+        if (state.st === 'BAHAYA' || dangerActive()) { await reply('Tidak bisa menyalakan. Sistem dalam kondisi bahaya, reset dulu.'); break; }
+        askConfirm('start');
+        break;
+      case 'reset':
+        if (!state || !isFresh()) { await reply('Perangkat offline. Reset tidak dikirim.'); break; }
+        if (dangerActive()) { await reply('Reset ditolak. Kondisi bahaya masih aktif.'); break; }
+        askConfirm('reset');
+        break;
+      case 'status':
+        await reply(statusSentence());
+        break;
+      case 'summary':
+        await makeSummary(true);
+        break;
+    }
+  }
+
+  async function handleCommand(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return;
+    setHeard('“' + text + '”');
+
+    let intent = parseIntent(text);
+
+    // perintah penghenti selalu mendahului konfirmasi yang sedang menunggu
+    if (pending) {
+      if (intent === 'estop' || intent === 'stop') clearPending();
+      else {
+        const yn = parseYesNo(text);
+        if (yn === 'yes') return confirmYes();
+        if (yn === 'no') return confirmNo();
+        setHeard('“' + text + '”', 'Jawab “ya” atau “tidak”, atau tekan tombol.');
+        return;
+      }
+    }
+
+    let via = 'kata kunci';
+    if (!intent && cfg.aiUrl) {
+      setHeard('“' + text + '”', 'Menanyakan AI…');
+      const ai = await askAI(text);
+      if (ai && ai !== 'none') { intent = ai; via = 'AI'; }
+    }
+    if (!intent) { await reply('Perintah tidak dikenali.', 'Coba: nyalakan mesin, matikan mesin, reset, status, ringkasan.'); return; }
+    setHeard('“' + text + '”', 'Perintah: ' + intent + ' (' + via + ')');
+    await runIntent(intent);
+  }
+
+  $('btnMic').addEventListener('click', () => {
+    unlockAudio();
+    if (listening) { stopListen(); return; }
+    try { speechSynthesis.cancel(); } catch {}
+    listen(t => handleCommand(t));
+  });
+  $('cmdForm').addEventListener('submit', e => {
+    e.preventDefault(); unlockAudio();
+    const v = $('cmdText').value; $('cmdText').value = '';
+    handleCommand(v);
+  });
+  document.querySelectorAll('.qc button').forEach(b => b.addEventListener('click', () => { unlockAudio(); handleCommand(b.dataset.cmd); }));
+
+  // =====================================================================
+  //                       RINGKASAN INSIDEN & GRAFIK
+  // =====================================================================
+  function incStats(days) {
+    const since = Date.now() - days * 864e5;
+    const list = incs.filter(e => e.ts >= since);
+    const byCause = {}; let total = 0, unrecorded = 0;
+    for (const e of list) {
+      const n = e.n || 1;
+      if (e.cause.startsWith('Tidak terekam')) unrecorded += n;
+      else { byCause[e.cause] = (byCause[e.cause] || 0) + n; total += n; }
+    }
+    const ranked = Object.entries(byCause).sort((a, b) => b[1] - a[1]);
+    const recorded = list.filter(e => !e.cause.startsWith('Tidak terekam')).sort((a, b) => b.ts - a.ts);
+    return { days, total, unrecorded, ranked, last: recorded[0] || null, list: recorded, all: list };
+  }
+  function localSummary(st) {
+    const label = st.days === 1 ? '24 jam terakhir' : st.days + ' hari terakhir';
+    if (st.total === 0 && st.unrecorded === 0) return 'Dalam ' + label + ' tidak ada insiden yang tercatat.';
+    let t = 'Dalam ' + label + ' tercatat ' + st.total + ' insiden';
+    if (st.ranked.length) {
+      t += '. Penyebab terbanyak: ' + st.ranked[0][0] + ' (' + st.ranked[0][1] + ' kali)';
+      if (st.ranked.length > 1) t += '. Lainnya: ' + st.ranked.slice(1).map(r => r[0] + ' ' + r[1] + ' kali').join(', ');
+    }
+    if (st.last) t += '. Insiden terakhir: ' + st.last.cause + ' pada ' + new Date(st.last.ts).toLocaleString('id-ID', { hour12: false });
+    t += '.';
+    if (st.unrecorded) t += ' Ada ' + st.unrecorded + ' insiden lain yang terjadi saat dashboard ditutup dan penyebabnya tidak terekam.';
+    return t;
+  }
+  async function aiSummary(st) {
+    if (!cfg.aiUrl) return null;
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const r = await fetch(cfg.aiUrl, {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json', 'X-App-Token': cfg.aiToken || '' },
+        body: JSON.stringify({
+          mode: 'summary', days: st.days,
+          stats: { total: st.total, tidak_terekam: st.unrecorded, per_penyebab: Object.fromEntries(st.ranked) },
+          events: st.list.slice(0, 40).map(e => ({ waktu: new Date(e.ts).toLocaleString('id-ID', { hour12: false }), penyebab: e.cause }))
+        })
+      });
+      if (!r.ok) return null;
+      const j = await r.json();
+      return typeof j.text === 'string' && j.text.trim() ? j.text.trim() : null;
+    } catch { return null; } finally { clearTimeout(to); }
+  }
+  async function makeSummary(speak) {
+    const days = parseInt($('sumDays').value, 10) || 7;
+    const st = incStats(days);
+    const out = $('sumOut'); out.textContent = 'Menyusun ringkasan…';
+    let text = null, tag = 'Ringkasan lokal';
+    const ai = await aiSummary(st);
+    if (ai) { text = ai; tag = 'Ringkasan AI'; }
+    else { text = localSummary(st); if (cfg.aiUrl) tag = 'Ringkasan lokal (AI tidak tersedia)'; }
+    out.textContent = '';
+    const tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = tag;
+    const body = document.createElement('div'); body.textContent = text;
+    out.append(tg, body);
+    lastSummary = text;
+    if (speak) { setHeard(text); await say(text); }
+  }
+  $('btnSum').addEventListener('click', () => { unlockAudio(); makeSummary(false); });
+  $('btnSumSpeak').addEventListener('click', () => { unlockAudio(); if (lastSummary) say(lastSummary); else makeSummary(true); });
+  $('sumDays').addEventListener('change', () => { chartSel = -1; renderReport(); });
+
+  function renderReport() {
+    const days = parseInt($('sumDays').value, 10) || 7;
+    const st = incStats(days);
+    const hourly = days === 1, n = hourly ? 24 : days, size = hourly ? 36e5 : 864e5;
+    const now = Date.now(), buckets = Array.from({ length: n }, (_, i) => ({ c: 0, end: now - (n - 1 - i) * size }));
+    for (const e of st.all) {
+      if (e.cause.startsWith('Tidak terekam')) continue;
+      const idx = n - 1 - Math.floor((now - e.ts) / size);
+      if (idx >= 0 && idx < n) buckets[idx].c += (e.n || 1);
+    }
+    const max = Math.max(1, ...buckets.map(b => b.c));
+    const chart = $('chart'); chart.textContent = '';
+    buckets.forEach((b, i) => {
+      const btn = document.createElement('button'); btn.type = 'button';
+      const label = new Date(b.end).toLocaleString('id-ID', hourly ? { hour: '2-digit', minute: '2-digit', hour12: false } : { weekday: 'short', day: 'numeric', month: 'short' });
+      btn.setAttribute('aria-label', label + ': ' + b.c + ' insiden');
+      btn.className = (b.c === 0 ? 'zero ' : '') + (i === chartSel ? 'sel' : '');
+      const bar = document.createElement('i'); bar.style.height = (b.c / max * 100) + '%'; btn.appendChild(bar);
+      btn.addEventListener('click', () => { chartSel = i; $('chartInfo').textContent = label + ': ' + b.c + ' insiden'; chart.querySelectorAll('button').forEach((x, j) => x.classList.toggle('sel', j === i)); });
+      chart.appendChild(btn);
+    });
+    if (chartSel < 0) $('chartInfo').textContent = st.total ? 'Ketuk batang grafik untuk melihat detail.' : 'Tidak ada insiden pada periode ini.';
+    const cz = $('causes'); cz.textContent = '';
+    const top = st.ranked[0] ? st.ranked[0][1] : 1;
+    for (const [name, c] of st.ranked) {
+      const row = document.createElement('div'); row.className = 'cause';
+      const a = document.createElement('span'); a.textContent = name;
+      const b = document.createElement('b'); b.textContent = c;
+      const bar = document.createElement('div'); bar.className = 'bar'; const f = document.createElement('i'); f.style.width = (c / top * 100) + '%'; bar.appendChild(f);
+      row.append(a, b, bar); cz.appendChild(row);
+    }
+  }
+
+  // ---------- pengaturan ----------
+  const dlg = $('dlg');
+  function openCfg() {
+    $('fUrl').value = cfg.url; $('fUser').value = cfg.user; $('fPass').value = cfg.pass;
+    $('fId').value = cfg.id; $('fNtfy').value = cfg.ntfy;
+    $('fAi').value = cfg.aiUrl; $('fAiTok').value = cfg.aiToken; dlg.showModal();
+  }
+  $('btnCfg').addEventListener('click', openCfg);
+  $('closeCfg').addEventListener('click', () => dlg.close());
+  $('saveCfg').addEventListener('click', () => {
+    cfg = { url: $('fUrl').value.trim(), user: $('fUser').value.trim(), pass: $('fPass').value,
+            id: ($('fId').value.trim() || 'safeguard01'), ntfy: $('fNtfy').value.trim(),
+            aiUrl: $('fAi').value.trim().replace(/\/+$/, ''), aiToken: $('fAiTok').value };
+    store.set('sg_cfg', cfg); dlg.close(); connect(); renderConn();
+  });
+  $('clearInc').addEventListener('click', () => {
+    if (confirm('Hapus semua data insiden yang tersimpan di browser ini?')) { incs = []; store.set('sg_inc', incs); sinceTs = Date.now(); store.set('sg_since', sinceTs); renderReport(); toast('Data insiden dihapus'); }
+  });
+  $('openNtfy').addEventListener('click', () => {
+    const tp = $('fNtfy').value.trim();
+    if (!tp) { toast('Isi topik ntfy dulu'); return; }
+    window.open('https://ntfy.sh/' + encodeURIComponent(tp), '_blank');
+  });
+  $('testNotif').addEventListener('click', () => {
+    unlockAudio(); pushNotify('SafeGuard — tes', 'Notifikasi dashboard berfungsi', 'test'); alarm();
+    if (client && client.connected) { send('test'); toast('Tes dikirim (dashboard + push ntfy dari perangkat)'); }
+  });
+
+  $('btnNotif').addEventListener('click', async () => {
+    unlockAudio();
+    if (!('Notification' in window)) { toast('Browser tidak mendukung notifikasi'); return; }
+    if (Notification.permission === 'default') await Notification.requestPermission();
+    refreshNotifBtn();
+    toast(Notification.permission === 'granted' ? 'Notifikasi diaktifkan' : 'Notifikasi diblokir di browser');
+  });
+  $('btnMute').addEventListener('click', () => { unlockAudio(); muted = !muted; store.set('sg_muted', muted); refreshNotifBtn(); toast(muted ? 'Suara alarm dimatikan' : 'Suara alarm aktif'); });
+  document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+  // ---------- init ----------
+  applyTheme(store.get('sg_theme', null));
+  setTab(store.get('sg_tab', 'home'), false);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!SR) $('btnMic').title = 'Browser tidak mendukung pengenalan suara — gunakan kolom ketik';
+  renderLog(); refreshNotifBtn(); renderConn(); renderReport(); render();
+  setInterval(render, 1000);
+  if (!cfg.url) openCfg(); else connect();
+})();
+</script>
+</body>
+</html>
